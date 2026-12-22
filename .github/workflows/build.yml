@@ -10,12 +10,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the logic
+        run: swift test
+
   mac:
     strategy:
       fail-fast: false
       matrix:
-        # xcode-27 runs macOS 27. macos-26 usually starts sooner.
-        os: [macos-26, xcode-27]
+        # xcode-27 runs macOS 27. The Intel Mac is a second choice when GitHub has no free Apple silicon Macs.
+        os: [macos-26-intel, macos-26, xcode-27]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
