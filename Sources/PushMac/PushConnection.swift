@@ -62,11 +62,13 @@ final class PushConnection {
     func send(_ messages: [[UInt8]]) {
         guard destination != 0 else { return }
         for message in messages {
-            // A display line is the longest message, with 77 bytes.
+            // A display line is the longest message, with 77 bytes. A list holds one packet of 256 bytes.
             var list = MIDIPacketList()
-            let packet = MIDIPacketListInit(&list)
-            _ = MIDIPacketListAdd(&list, MemoryLayout<MIDIPacketList>.size, packet, 0, message.count, message)
-            MIDISend(output, destination, &list)
+            withUnsafeMutablePointer(to: &list) { pointer in
+                let packet = MIDIPacketListInit(pointer)
+                _ = MIDIPacketListAdd(pointer, MemoryLayout<MIDIPacketList>.size, packet, 0, message.count, message)
+                MIDISend(output, destination, pointer)
+            }
         }
     }
 }

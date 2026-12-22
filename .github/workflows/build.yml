@@ -5,9 +5,18 @@ on: push
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   mac:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        # xcode-27 runs macOS 27. macos-26 usually starts sooner.
+        os: [macos-26, xcode-27]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +36,6 @@ jobs:
           osascript -e 'quit app "Push Mac"' || pkill -x PushMac
       - uses: actions/upload-artifact@v4
         with:
-          name: screen
+          name: screen-${{ matrix.os }}
           path: build/screen.png
           if-no-files-found: ignore
