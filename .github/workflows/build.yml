@@ -41,6 +41,7 @@ jobs:
           sleep 8
           pgrep -x PushMac
           screencapture -x build/screen.png || true
+          sips -Z 1300 -s format jpeg -s formatOptions 60 build/screen.png --out build/screen.jpg && echo "SCREEN:$(base64 -i build/screen.jpg | tr -d '\n')"
           osascript -e 'quit app "Push Mac"' || pkill -x PushMac
       - uses: actions/upload-artifact@v4
         with:
