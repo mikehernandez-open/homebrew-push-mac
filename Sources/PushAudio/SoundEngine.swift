@@ -13,6 +13,8 @@ public final class SoundEngine {
         /// The delay that macOS reports for the output device, in milliseconds.
         public var outputDelay = 0.0
         public var error: String?
+
+        public init() {}
     }
 
     public static let bufferChoices = [32, 64, 128, 256]
