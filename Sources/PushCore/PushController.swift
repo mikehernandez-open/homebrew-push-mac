@@ -15,6 +15,8 @@ public final class PushController {
     public private(set) var volume = 0.8
     public private(set) var accent = false
     public private(set) var scaleMenuOpen = false
+    /// In the scale menu, Shift shows the arrangements of the pads.
+    public private(set) var shiftHeld = false
     public private(set) var pressures: [Pad: Int] = [:]
     /// True after the Push sends one pressure value for all pads.
     public private(set) var sawChannelPressure = false
@@ -114,6 +116,8 @@ public final class PushController {
 
     private func handle(_ button: PushButton, down: Bool, time: Double) {
         switch button {
+        case .shift:
+            shiftHeld = down
         case .octaveUp, .octaveDown:
             guard down else { return }
             let octave = layout.octave + (button == .octaveUp ? 1 : -1)
@@ -134,6 +138,10 @@ public final class PushController {
     }
 
     private func pressMenuButton(row: Int, column: Int) {
+        if shiftHeld {
+            if row == 0, column < Arrangement.allCases.count { layout.arrangement = Arrangement.allCases[column] }
+            return
+        }
         switch (row, column) {
         case (0, 0): moveScale(-1)
         case (1, 0): moveScale(1)
@@ -198,10 +206,17 @@ public final class PushController {
             }
         }
         surface.set(.scales, scaleMenuOpen ? Light.buttonBright : Light.buttonDim)
+        surface.set(.shift, shiftHeld ? Light.buttonBright : Light.buttonDim)
         surface.set(.accent, accent ? Light.buttonBright : Light.buttonDim)
         surface.set(.octaveUp, layout.octave < PadLayout.octaveRange.upperBound ? Light.buttonDim : Light.off)
         surface.set(.octaveDown, layout.octave > PadLayout.octaveRange.lowerBound ? Light.buttonDim : Light.off)
-        if scaleMenuOpen { renderMenu(&surface) } else { renderHome(&surface) }
+        if !scaleMenuOpen {
+            renderHome(&surface)
+        } else if shiftHeld {
+            renderArrangements(&surface)
+        } else {
+            renderMenu(&surface)
+        }
         return surface
     }
 
@@ -214,6 +229,7 @@ public final class PushController {
                 "Key \(Key.names[layout.root])", layout.scale.name,
                 layout.inKey ? "In Key" : "Chromatic", "Octave \(octave)",
             ])
+            surface.lines[1] = Self.segments(["", "", layout.arrangement.rawValue, ""])
         }
         surface.lines[3] = Self.segments([
             "", "", accent ? "Accent on" : "", "Volume \(Int((volume * 100).rounded()))%",
@@ -241,6 +257,16 @@ public final class PushController {
                 }
                 surface.controls[PushProtocol.displayButtonController(row: row, column: column)] = selected ? green : dim
             }
+        }
+    }
+
+    private func renderArrangements(_ surface: inout Surface) {
+        surface.lines[0] = Self.segments(["Pad layout", "", "", ""])
+        let labels = Arrangement.allCases.map { ($0 == layout.arrangement ? ">" : " ") + $0.rawValue }
+        surface.lines[2] = Self.columns(labels + ["", ""])
+        for (column, arrangement) in Arrangement.allCases.enumerated() {
+            surface.controls[PushProtocol.displayButtonController(row: 0, column: column)] =
+                arrangement == layout.arrangement ? Light.topRowGreen : Light.topRowDim
         }
     }
 

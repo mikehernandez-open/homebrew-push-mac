@@ -8,6 +8,7 @@ struct ContentView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 24) {
             VStack(spacing: 10) {
+                KnobRow(model: model)
                 DisplayView(lines: model.screen.lines)
                 HStack(alignment: .top, spacing: 12) {
                     VStack(spacing: 6) {
@@ -22,6 +23,69 @@ struct ContentView: View {
         }
         .padding(20)
         .fixedSize()
+    }
+}
+
+/// The eight knobs above the display, and the volume knob on the right.
+private struct KnobRow: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            HStack(spacing: 6) {
+                ForEach(0..<8, id: \.self) { knob in
+                    KnobView(title: knob == 0 ? "Scale" : "", name: "Knob \(knob + 1)") {
+                        model.receive(.knob(knob, delta: $0))
+                    }
+                    .opacity(knob == 0 ? 1 : 0.35)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            KnobView(title: "Volume", name: "Volume knob") { model.receive(.volumeKnob(delta: $0)) }
+                .frame(width: 80)
+        }
+    }
+}
+
+/// Drag up or down to turn. Like the real knobs, it has no end position.
+private struct KnobView: View {
+    let title: String
+    let name: String
+    let onTurn: (Int) -> Void
+    @State private var steps = 0
+    @State private var stepsInDrag = 0
+    private static let pointsPerStep = 3.0
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Circle()
+                .fill(Color(white: 0.25))
+                .overlay(alignment: .top) {
+                    Capsule().fill(.white).frame(width: 3, height: 10).padding(.top, 3)
+                }
+                .rotationEffect(.degrees(Double(steps) * 4))
+                .frame(width: 34, height: 34)
+            Text(title.isEmpty ? " " : title).font(.system(size: 10)).foregroundStyle(.secondary)
+        }
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { drag in
+                    let total = Int(-drag.translation.height / Self.pointsPerStep)
+                    if total != stepsInDrag { turn(total - stepsInDrag) }
+                    stepsInDrag = total
+                }
+                .onEnded { _ in stepsInDrag = 0 }
+        )
+        .help("Drag up or down to turn")
+        .accessibilityElement()
+        .accessibilityLabel(name)
+        .accessibilityAdjustableAction { turn($0 == .increment ? 4 : -4) }
+    }
+
+    private func turn(_ delta: Int) {
+        steps += delta
+        onTurn(delta)
     }
 }
 
@@ -142,6 +206,7 @@ private struct SideButtons: View {
     var body: some View {
         VStack(spacing: 8) {
             button("Scales", .scales)
+            shiftButton
             button("Accent", .accent)
             button("Octave +", .octaveUp)
             button("Octave -", .octaveDown)
@@ -149,18 +214,29 @@ private struct SideButtons: View {
         .frame(width: 80)
     }
 
-    private func button(_ title: String, _ button: PushButton) -> some View {
-        let light = model.screen.controls[button.rawValue] ?? 0
-        return PressArea(onChange: { model.receive(.button(button, down: $0)) }) {
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .foregroundStyle(light == Light.buttonBright ? Color.black : light == Light.off ? .secondary : .primary)
-                .background(
-                    light == Light.buttonBright ? Color.orange : Color.gray.opacity(0.25),
-                    in: RoundedRectangle(cornerRadius: 5))
+    /// A mouse cannot hold one button and click a different one, so this button stays down until the next click.
+    private var shiftButton: some View {
+        PressArea(onChange: { if $0 { model.receive(.button(.shift, down: light(.shift) != Light.buttonBright)) } }) {
+            label("Shift", light(.shift))
         }
         .accessibilityAddTraits(.isButton)
+    }
+
+    private func button(_ title: String, _ button: PushButton) -> some View {
+        PressArea(onChange: { model.receive(.button(button, down: $0)) }) { label(title, light(button)) }
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private func light(_ button: PushButton) -> UInt8 { model.screen.controls[button.rawValue] ?? 0 }
+
+    private func label(_ title: String, _ light: UInt8) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .medium))
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .foregroundStyle(light == Light.buttonBright ? Color.black : light == Light.off ? .secondary : .primary)
+            .background(
+                light == Light.buttonBright ? Color.orange : Color.gray.opacity(0.25),
+                in: RoundedRectangle(cornerRadius: 5))
     }
 }
 
@@ -185,7 +261,6 @@ private struct StatusPanel: View {
                     ForEach(SoundEngine.bufferChoices, id: \.self) { Text("\($0)").tag($0) }
                 }
                 .pickerStyle(.segmented)
-                Slider(value: Binding(get: { model.volume }, set: model.setVolume)) { Text("Volume") }
                 if let error = model.sound.error { Text(error).foregroundStyle(.red) }
             }
             section("Latency test") {

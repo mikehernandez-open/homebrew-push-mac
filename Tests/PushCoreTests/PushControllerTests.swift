@@ -147,6 +147,20 @@ final class PushControllerTests: XCTestCase {
         }
     }
 
+    func testShiftShowsTheArrangements() {
+        var rig = Rig()
+        rig.tap(58)
+        rig.send(0xB0, 49, 127)
+        XCTAssertTrue(rig.push.lines[2].hasPrefix(">4th ^    4th >"))
+        rig.tap(21)
+        XCTAssertEqual(rig.controller.layout.arrangement, .fourthRight)
+        XCTAssertEqual(rig.push.controls[21], Light.topRowGreen)
+        XCTAssertEqual(rig.controller.layout.root, 0, "the key does not change")
+        rig.send(0xB0, 49, 0)
+        XCTAssertTrue(rig.push.lines[2].hasPrefix("Scale -  >C"))
+        XCTAssertEqual(rig.send(0x90, 37, 80), [.noteOn(41, velocity: 80)])
+    }
+
     func testHoldOpensMenuOnlyWhileHeld() {
         var rig = Rig()
         rig.send(0xB0, 58, 127)

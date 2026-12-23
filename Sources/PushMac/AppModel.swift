@@ -16,7 +16,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var stats = LatencyStats()
     @Published private(set) var overloads = 0
     @Published private(set) var sawChannelPressure = false
-    @Published private(set) var volume = 0.8
     @Published var bufferFrames = 64 { didSet { engine.setBufferFrames(bufferFrames); resetTest() } }
     @Published var onePadTest = false { didSet { setOnePadTest() } }
 
@@ -30,7 +29,7 @@ final class AppModel: ObservableObject {
 
     func start() {
         engine.onStatusChange = { [weak self] in self?.sound = $0 }
-        engine.start(bufferFrames: bufferFrames, volume: volume)
+        engine.start(bufferFrames: bufferFrames, volume: controller.volume)
         connection.onEvent = { [weak self] in self?.receive($0, time: $1) }
         connection.onConnectionChange = { [weak self] in self?.connectionChanged($0) }
         midiError = connection.start()
@@ -52,8 +51,6 @@ final class AppModel: ObservableObject {
         let seconds = Double(AudioConvertHostTimeToNanos(time)) / 1_000_000_000
         perform(time: time) { $0.handle(event, time: seconds) }
     }
-
-    func setVolume(_ value: Double) { perform { $0.setVolume(value) } }
 
     private func perform(time: UInt64 = mach_absolute_time(), _ action: (PushController) -> [SoundCommand]) {
         lock.lock()
@@ -88,12 +85,11 @@ final class AppModel: ObservableObject {
     // MARK: Screen and test
 
     private func poll() {
-        let (newPressures, channel, newVolume) = lock.withLockUnchecked {
-            (controller.pressures, controller.sawChannelPressure, controller.volume)
+        let (newPressures, channel) = lock.withLockUnchecked {
+            (controller.pressures, controller.sawChannelPressure)
         }
         if newPressures != pressures { pressures = newPressures }
         if channel != sawChannelPressure { sawChannelPressure = channel }
-        if newVolume != volume { volume = newVolume }
         if engine.overloadCount != overloads { overloads = engine.overloadCount }
         if let latency = engine.takeLatency() { stats.add(latency) }
     }

@@ -19,13 +19,16 @@ The app works without a Push. Click the pads on the screen to play.
 
 | Control | Function |
 | --- | --- |
-| Pads | Play the scale. One row up is a fourth. A harder hit is louder. |
+| Pads | Play the scale. A harder hit is louder. |
 | Scales | Opens the scale menu. Press it again to close the menu, or hold it to open the menu only for that time. |
 | Buttons below the display, in the scale menu | Button 1 selects the scale. Buttons 2 to 7 select the key. Button 8 changes Fixed (top row) and In Key or Chromatic (bottom row). |
+| Shift, in the scale menu | Hold it to select the pad layout with buttons 1 to 6: fourths, thirds, or all notes in sequence. The usual layout is `4th ^`: one row up is a fourth. |
 | Knob 1, in the scale menu | Selects the scale. |
 | Octave up and down | Move all the pads one octave. |
 | Accent | Gives all notes the maximum force. |
 | Volume knob | Changes the main volume. |
+
+On the screen, drag a knob up or down to turn it. Click Shift one time to hold it, and click it again to release it.
 
 Pad lights: blue is the root, white is in the scale, and green is a note that plays.
 

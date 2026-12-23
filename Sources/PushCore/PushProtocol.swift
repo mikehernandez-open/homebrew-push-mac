@@ -1,5 +1,6 @@
 /// MIDI messages of the Push 1. There is no official list, so each value needs a test on a real device.
 public enum PushButton: UInt8, CaseIterable, Sendable {
+    case shift = 49
     case octaveDown = 54
     case octaveUp = 55
     case accent = 57
